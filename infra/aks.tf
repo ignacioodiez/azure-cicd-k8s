@@ -10,6 +10,10 @@ resource "azurerm_kubernetes_cluster" "aks" {
     vm_size    = var.node_vm_size
     node_count = 1
     zones      = ["1"]
+
+    upgrade_settings {
+      max_surge = "10%"
+    }
   }
 
   identity {
