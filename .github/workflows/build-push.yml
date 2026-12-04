@@ -1,10 +1,11 @@
-name: build-and-push
+name: build-and-deploy
 
 on:
   push:
     branches: [main]
     paths:
       - "app/**"
+      - "k8s/**"
       - ".github/workflows/build-push.yml"
   workflow_dispatch:
 
@@ -17,7 +18,7 @@ env:
   IMAGE: web
 
 jobs:
-  build-push:
+  build-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,3 +39,13 @@ jobs:
 
       - name: Push
         run: docker push $REGISTRY/$IMAGE:${{ github.sha }}
+
+      - name: Credenciales del AKS
+        run: az aks get-credentials -g rg-cicd-demo -n aks-cicd --overwrite-existing
+
+      - name: Desplegar
+        run: |
+          sed -i "s|$REGISTRY/$IMAGE:v1|$REGISTRY/$IMAGE:${{ github.sha }}|" k8s/web.yaml
+          grep "image:" k8s/web.yaml
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/web --timeout=120s
