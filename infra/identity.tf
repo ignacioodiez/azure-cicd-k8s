@@ -7,14 +7,13 @@ resource "azurerm_user_assigned_identity" "github" {
   location            = azurerm_resource_group.main.location
 }
 
-# Confía en tokens de GitHub, pero solo de la rama main de tu repo
 resource "azurerm_federated_identity_credential" "github_main" {
-  name                = "github-main"
-  resource_group_name = azurerm_resource_group.main.name
-  parent_id           = azurerm_user_assigned_identity.github.id
-  audience            = ["api://AzureADTokenExchange"]
-  issuer              = "https://token.actions.githubusercontent.com"
-  subject             = "repo:ignacioodiez/azure-cicd-k8s:ref:refs/heads/main"
+  name                      = "github-main"
+  user_assigned_identity_id = azurerm_user_assigned_identity.github.id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = "https://token.actions.githubusercontent.com"
+  # GitHub incluye los IDs inmutables de usuario y repo en el subject
+  subject = "repo:ignacioodiez@125302656/azure-cicd-k8s@1426956993:ref:refs/heads/main"
 }
 
 # Puede subir imágenes al ACR
