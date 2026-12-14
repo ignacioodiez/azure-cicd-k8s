@@ -1,0 +1,61 @@
+# kube-prometheus-stack values for a single-node AKS cluster (Standard_B2s_v2).
+# Chart version is pinned in the install command (see README.md).
+
+alertmanager:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 24h
+    # No storageSpec: data lives in an emptyDir and is lost when the pod restarts.
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits:   { cpu: 500m, memory: 1Gi }
+
+grafana:
+  # No adminPassword here: the chart generates a random one into Secret "kps-grafana".
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+  sidecar:
+    datasources:
+      alertmanager:
+        enabled: false  # Alertmanager is disabled; avoid a broken datasource.
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 50m
+      memory: 256Mi
+
+      
+prometheusOperator:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits:   { cpu: 200m, memory: 128Mi }
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits:   { cpu: 100m, memory: 128Mi }
+
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits:   { cpu: 100m, memory: 64Mi }
+
+# AKS manages the control plane; these components are not reachable from the nodes.
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+
+# AKS labels kube-proxy with component=kube-proxy, not the chart default k8s-app=kube-proxy.
+kubeProxy:
+  service:
+    selector:
+      component: kube-proxy
